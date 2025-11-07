@@ -192,6 +192,29 @@
   when: installation_method == "packages" and (patroni_installation_method == "rpm" or patroni_installation_method == "deb")
   tags: patroni, patroni_install
 
+# Completely prevent patroni auto-start after package installation (race condition fix)
+- name: Stop patroni service after package installation
+  ansible.builtin.systemd:
+    name: patroni
+    state: stopped
+    enabled: false
+  failed_when: false
+  when: installation_method == "packages" and (patroni_installation_method == "rpm" or patroni_installation_method == "deb")
+  tags: patroni, patroni_install
+
+- name: Remove systemd unit file to prevent any auto-start (race condition fix)
+  ansible.builtin.file:
+    path: /etc/systemd/system/patroni.service
+    state: absent
+  when: installation_method == "packages" and (patroni_installation_method == "rpm" or patroni_installation_method == "deb")
+  tags: patroni, patroni_install
+
+- name: Reload systemd after removing unit file
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: installation_method == "packages" and (patroni_installation_method == "rpm" or patroni_installation_method == "deb")
+  tags: patroni, patroni_install
+
 # Patroni configure
 - name: Create conf directory
   ansible.builtin.file:
